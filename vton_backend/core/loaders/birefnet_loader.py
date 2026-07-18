@@ -21,7 +21,7 @@ from typing import Any
 
 from .base_loader import BaseLoader
 from vton_backend.config.settings import Settings
-
+from vton_backend.models.birefnet_model import RawMatteOutput
 settings = Settings()
 
 logger = logging.getLogger(__name__)
@@ -123,3 +123,4 @@ class BiRefNetLoader(BaseLoader):
             (original_size[1], original_size[0]), Image.BILINEAR
         )
         return np.asarray(mask_pil, dtype=np.float32) / 255.0
+        return RawMatteOutput(matte=mask_array)
