@@ -8,7 +8,7 @@ try-on pipeline needs to composite garments cleanly onto a person image.
 from __future__ import annotations
 
 from dataclasses import dataclass
-gityping import Literal
+from typing import Literal
 
 import numpy as np
 
