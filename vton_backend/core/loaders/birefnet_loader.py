@@ -122,5 +122,5 @@ class BiRefNetLoader(BaseLoader):
         mask_pil = transforms.ToPILImage()(mask).resize(
             (original_size[1], original_size[0]), Image.BILINEAR
         )
-        return np.asarray(mask_pil, dtype=np.float32) / 255.0
-        return RawMatteOutput(matte=mask_array)
+        matte = np.asarray(mask_pil, dtype=np.float32) / 255.0
+        return RawMatteOutput(matte=matte)
