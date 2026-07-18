@@ -1,0 +1,35 @@
+# ==============================================================================
+# AI Virtual Try-On Backend — Phase 4 Model Dependencies
+# Covers: IDM-VTON (SDXL inpainting + IP-Adapter garment encoder, via
+# `diffusers`) and garment_processor.py (reuses the existing BiRefNet
+# integration from requirements-models.txt — no new packages needed there).
+#
+# Install alongside the foundation + Phase 2 + Phase 3 requirements:
+#   pip install -r requirements.txt -r requirements-models.txt \
+#       -r requirements-phase3.txt -r requirements-phase4.txt
+#
+# IDM-VTON's SDXL inpainting pipeline + IP-Adapter garment-encoder mechanism
+# use exactly the same `torch`/`diffusers`/`transformers`/`accelerate`/
+# `safetensors` stack already pinned in requirements-phase3.txt for
+# InstantID — they are NOT re-pinned here to avoid duplicate/conflicting
+# version constraints across files. This file only adds what Phase 3 does
+# not already require.
+# ==============================================================================
+
+# --- IDM-VTON (SDXL inpainting + IP-Adapter garment encoder) ---
+# torch, diffusers, transformers, accelerate, safetensors: see
+# requirements-phase3.txt (already required by InstantID; reused as-is).
+huggingface-hub>=0.23.0     # from_pretrained() Hub download/cache for the
+                             # base SDXL inpainting repo (diffusers'
+                             # transitive dependency; pinned explicitly here
+                             # since Phase 4 relies on its caching behavior
+                             # directly rather than only through diffusers)
+
+# --- Garment processing (garment_processor.py) ---
+# Uses only opencv-python-headless + numpy + Pillow (already required by
+# requirements.txt / requirements-models.txt) plus the existing BiRefNet
+# ONNX Runtime integration — no additional packages.
+
+# --- Optional: lower peak VRAM on constrained GPU servers ---
+# xformers>=0.0.26            # uncomment to enable
+# models.idm_vton.extra_params.enable_xformers: true in default.yaml

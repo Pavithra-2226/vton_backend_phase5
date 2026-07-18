@@ -1,0 +1,33 @@
+# ==============================================================================
+# AI Virtual Try-On Backend — Phase 3 Model Dependencies
+# Covers: InstantID (SDXL + ControlNet + IP-Adapter FaceID, via `diffusers`)
+# and DensePose (Detectron2 dense human-surface estimation).
+#
+# Install alongside the foundation + Phase 2 requirements:
+#   pip install -r requirements.txt -r requirements-models.txt -r requirements-phase3.txt
+#
+# Detectron2 + the `densepose` project are not published on PyPI as regular
+# wheels; install them per the official instructions for your platform/CUDA
+# version before installing this file:
+#   https://detectron2.readthedocs.io/en/latest/tutorials/install.html
+#   https://github.com/facebookresearch/detectron2/tree/main/projects/DensePose
+# ==============================================================================
+
+# --- InstantID (SDXL + ControlNet + IP-Adapter FaceID) ---
+torch>=2.1.0
+diffusers>=0.27.0
+transformers>=4.36.0
+accelerate>=0.28.0
+safetensors>=0.4.2
+insightface>=0.7.3          # ArcFace face embeddings (also used by Phase 2 InsightFace stage)
+onnxruntime==1.18.1          # required by the `insightface` package's own model zoo
+
+# --- DensePose (Detectron2) ---
+# detectron2 @ git+https://github.com/facebookresearch/detectron2.git   # install manually per platform docs above
+fvcore>=0.1.5
+iopath>=0.1.9
+pycocotools>=2.0.7
+
+opencv-python-headless==4.10.0.84
+Pillow>=10.3.0
+numpy==1.26.4

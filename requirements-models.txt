@@ -1,0 +1,19 @@
+# ==============================================================================
+# AI Virtual Try-On Backend — Phase 2 Model Dependencies
+# Covers: InsightFace (SCRFD + ArcFace), DWPose (YOLOX + RTMPose), SCHP,
+# BiRefNet — all integrated as ONNX Runtime models (see each
+# `vton_backend/models/<name>_model.py` module docstring for details).
+#
+# Install alongside the foundation requirements:
+#   pip install -r requirements.txt -r requirements-models.txt
+#
+# For GPU inference, replace `onnxruntime` with `onnxruntime-gpu` (requires
+# a matching CUDA/cuDNN toolkit on the host — see
+# https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html).
+# ==============================================================================
+
+onnxruntime==1.18.1
+# onnxruntime-gpu==1.18.1   # use instead of onnxruntime for CUDA acceleration
+
+opencv-python-headless==4.10.0.84
+numpy==1.26.4

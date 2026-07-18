@@ -1,0 +1,227 @@
+# ==============================================================================
+# Default configuration for the AI Virtual Try-On Backend.
+# Values here are overridden (in order of precedence, lowest -> highest) by:
+#   1. This file
+#   2. environment-specific YAML (e.g. config/production.yaml), if present
+#   3. environment variables (prefixed VTON_)
+#   4. explicit kwargs passed to ConfigLoader.load()
+# ==============================================================================
+
+app:
+  name: "ai-virtual-tryon-backend"
+  environment: "development"     # development | staging | production | test
+  debug: true
+  host: "0.0.0.0"
+  port: 8000
+  workers: 1
+  cors_origins:
+    - "*"
+
+paths:
+  base_dir: ".."                  # resolved relative to project root at runtime
+  data_dir: "data"
+  checkpoints_dir: "checkpoints"
+  logs_dir: "logs"
+  temp_dir: "temp"
+  outputs_dir: "outputs"
+  cache_dir: "cache"
+
+logging:
+  console_level: "INFO"
+  file_level: "DEBUG"
+  enable_file_logging: true
+  json_logs: false
+
+device:
+  preferred: "auto"              # auto | cuda | cpu | mps
+  allow_cpu_fallback: true
+  gpu_memory_fraction: 0.9
+  min_required_vram_mb: 4096
+  cuda_device_index: 0
+
+validation:
+  max_image_size_bytes: 20971520     # 20 MB
+  min_image_dimension_px: 64
+  max_image_dimension_px: 8192
+  allowed_image_extensions:
+    - ".jpg"
+    - ".jpeg"
+    - ".png"
+    - ".webp"
+    - ".bmp"
+
+downloads:
+  max_retries: 3
+  retry_backoff_seconds: 2.0
+  chunk_size_bytes: 1048576
+  verify_checksum: true
+
+models:
+  # Per-model configuration blocks. Each entry maps directly onto the
+  # ModelConfig dataclass consumed by BaseModel implementations. New models
+  # are added here WITHOUT touching any Python code.
+  insightface:
+    enabled: true
+    # Primary checkpoint: SCRFD (10GF) face detector, 9-output ONNX graph.
+    checkpoint_filename: "det_10g.onnx"
+    checkpoint_url: ""
+    checkpoint_sha256: ""
+    device: "auto"
+    extra_params:
+      # Secondary checkpoint: ArcFace (w600k_r50) recognition/embedding net.
+      rec_checkpoint_filename: "w600k_r50.onnx"
+      rec_checkpoint_url: ""
+      rec_checkpoint_sha256: ""
+      det_score_threshold: 0.5
+      det_nms_threshold: 0.4
+
+  dwpose:
+    enabled: true
+    # Primary checkpoint: RTMPose whole-body (SimCC head) pose network.
+    checkpoint_filename: "dw-ll_ucoco_384.onnx"
+    checkpoint_url: ""
+    checkpoint_sha256: ""
+    device: "auto"
+    extra_params:
+      # Secondary checkpoint: YOLOX person detector.
+      detector_checkpoint_filename: "yolox_l.onnx"
+      detector_checkpoint_url: ""
+      detector_checkpoint_sha256: ""
+      det_score_threshold: 0.5
+      det_nms_threshold: 0.45
+
+  instantid:
+    enabled: true
+    # Primary checkpoint: InstantID IP-Adapter (FaceID) weight file.
+    checkpoint_filename: "instantid-ip-adapter.bin"
+    checkpoint_url: ""
+    checkpoint_sha256: ""
+    device: "auto"
+    extra_params:
+      # SDXL base UNet/VAE/text-encoders and the InstantID ControlNet are
+      # resolved via diffusers' from_pretrained(), which accepts either a
+      # local directory or a HuggingFace Hub repo id (auto-downloaded and
+      # cached by huggingface_hub) — no manual download logic needed here.
+      sdxl_base_model: "stabilityai/stable-diffusion-xl-base-1.0"
+      controlnet_repo: "InstantX/InstantID"
+      controlnet_subfolder: "ControlNetModel"
+      ip_adapter_subfolder: ""
+      image_encoder_subfolder: ""
+      num_inference_steps: 30
+      guidance_scale: 5.0
+      controlnet_conditioning_scale: 0.8
+      ip_adapter_scale: 0.8
+      default_seed: 42
+      enable_xformers: false
+      enable_cpu_offload: false
+      enable_vae_slicing: true
+
+  schp_human_parsing:
+    enabled: true
+    checkpoint_filename: "schp_lip.onnx"
+    checkpoint_subdir: "schp"  
+    checkpoint_url: ""
+    checkpoint_sha256: ""
+    device: "auto"
+    extra_params:
+      input_size: [473, 473]
+
+  densepose:
+    enabled: true
+    # Primary checkpoint: Detectron2 DensePose R-50-FPN weights.
+    checkpoint_filename: "densepose_r50_fpn.pkl"
+    checkpoint_url: ""
+    checkpoint_sha256: ""
+    device: "auto"
+    extra_params:
+      # Local path to the DensePose Detectron2 YAML config (small, versioned
+      # text asset shipped alongside the `densepose` package/checkpoints —
+      # not a multi-GB weight file, so it is not routed through
+      # CheckpointManager). Must be set to a real path before loading.
+      config_yaml_path: "checkpoints/densepose/densepose_rcnn_R_50_FPN_s1x.yaml"
+      score_threshold: 0.7
+
+  birefnet:
+    enabled: true
+    checkpoint_filename: "model.safetensors"
+    checkpoint_url: ""
+    checkpoint_sha256: ""
+    device: "auto"
+    extra_params:
+      input_size: [1024, 1024]
+      mask_threshold: 0.5
+
+  idm_vton:
+    enabled: true
+    # Primary checkpoint: IDM-VTON-tuned IP-Adapter garment-encoder weight
+    # file, loaded on top of the base SDXL inpainting pipeline below via
+    # diffusers' load_ip_adapter() (same mechanism as the "instantid" stage).
+    checkpoint_filename: "idm_vton_ip_adapter.bin"
+    checkpoint_url: ""
+    checkpoint_sha256: ""
+    device: "auto"
+    extra_params:
+      # Base SDXL inpainting UNet/VAE/text-encoders are resolved via
+      # diffusers' from_pretrained(), which accepts either a local
+      # directory or a HuggingFace Hub repo id (auto-downloaded and cached
+      # by huggingface_hub) — no manual download logic needed here.
+      base_model_repo: "diffusers/stable-diffusion-xl-1.0-inpainting-0.1"
+      image_encoder_subfolder: "image_encoder"
+      ip_adapter_subfolder: ""
+      scheduler_type: "dpm_solver_multistep"  # ddim | dpm_solver_multistep | euler | pndm
+      num_inference_steps: 40
+      guidance_scale: 2.0
+      strength: 0.99
+      ip_adapter_scale: 1.0
+      default_seed: 42
+      enable_xformers: false
+      enable_cpu_offload: false
+      enable_vae_slicing: true
+
+  sam2:
+    enabled: true
+    checkpoint_filename: "sam2_hiera_large.pt"
+    checkpoint_url: ""
+    checkpoint_sha256: ""
+    device: "auto"
+    extra_params:
+      # Hydra architecture config name shipped inside the `sam2` package,
+      # matching the checkpoint above (sam2_hiera_large.pt <->
+      # sam2_hiera_l.yaml is the official pairing).
+      model_cfg: "sam2_hiera_l.yaml"
+      multimask_output: false
+      enable_fp16: true
+      enable_cpu_offload: false
+
+garment_processing:
+  # Applied by services/garment_processor.py to every garment image before
+  # it is used as IDM-VTON's IP-Adapter conditioning reference.
+  target_width: 768
+  target_height: 1024
+  mask_threshold: 0.5
+  min_mask_coverage_ratio: 0.03
+  max_mask_coverage_ratio: 0.98
+  min_dimension_px: 128
+
+identity_refinement:
+  # Applied by services/identity_refinement_service.py when deriving SAM2
+  # face/hair prompt boxes from InsightFace's detected face bounding box,
+  # and when feathering composited region edges.
+  face_margin_ratio: 0.25
+  hair_margin_ratio: 0.6
+  feather_px: 21
+
+pipeline:
+  # Phase 5: SAM2 is now implemented and appended as the final refinement
+  # stage — see models.sam2.enabled above.
+  stage_order:
+    - "insightface"
+    - "dwpose"
+    - "instantid"
+    - "densepose"
+    - "schp_human_parsing"
+    - "birefnet"
+    - "idm_vton"
+    - "sam2"
+  fail_fast: true
+  max_parallel_stages: 1
